@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
+<title>CBT by Gustu</title>
+<style>
+/* layout: satu kolom; saat ujian soal kiri + peta nomor kanan (menumpuk di HP) */
+:root{--bg:#fff;--card:#fff;--fg:#14202e;--mut:#5b6b80;--line:#dbe4f0;--acc:#1459c7;--on:#fff;--ok:#18794e;--no:#b42318;--flag:#f2b705;color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1rem;margin:0 0 8px}p{margin:0 0 10px}.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-top:14px;min-width:0;overflow-wrap:anywhere}
+textarea,input[type=number]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px}
+textarea{width:100%;min-height:240px;font:13px/1.5 ui-monospace,monospace}input[type=number]{width:90px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:9px 14px}
+button.p{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.exam{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start}
+@media(max-width:700px){.exam{grid-template-columns:minmax(0,1fr)}}
+.opt{display:block;width:100%;text-align:left;margin-top:8px}.opt.sel{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.map{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.map button{padding:7px 0}
+.map .done{background:var(--acc);color:var(--on)}.map .flag{background:var(--flag);color:#14202e}.map .cur{outline:3px solid var(--fg)}
+.time{font:700 1.4rem ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.score{font-size:4rem;font-weight:800;line-height:1.1}.ok{color:var(--ok)}.no{color:var(--no)}.q{white-space:pre-wrap}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.055;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='150'%3E%3Ctext x='20' y='100' transform='rotate(-24 115 75)' font-family='sans-serif' font-size='19' font-weight='700' fill='%231459c7'%3ECBT BY GUSTU%3C/text%3E%3C/svg%3E")}
+.side{position:fixed;top:50%;writing-mode:vertical-rl;transform:translateY(-50%);font-weight:800;font-size:1.6rem;letter-spacing:.3em;color:var(--acc);white-space:nowrap}
+.side.l{left:18px;transform:translateY(-50%) rotate(180deg)}.side.r{right:18px}
+@media(max-width:1050px){.side{font-size:.65rem;font-weight:700}.side.l,.side.r{left:auto;right:auto}.side.l{left:2px}.side.r{right:2px}main{padding-left:22px!important;padding-right:22px!important}}
+.card{box-shadow:0 2px 10px rgba(20,89,199,.07)}h1{color:var(--acc)}
+input[type=text],input[type=password]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px;width:100%}
+textarea.s{min-height:90px}
+.gb{display:block;max-width:100%;margin:8px 0;border:1px solid var(--line);border-radius:6px}input[type=file]{max-width:100%;font:inherit}
+.st{border-top:1px solid var(--line);padding-block:10px}.st p{margin:0}.st .row{margin-top:8px}
+</style>
+<div class="side l" aria-hidden="true">CBT BY GUSTU</div><div class="side r" aria-hidden="true">CBT BY GUSTU</div>
+<main id="app"><p>Kalau tulisan ini tidak hilang, buka file ini di browser Chrome. Kalau di Chrome masih muncul, ada salah ketik saat mengedit file.</p></main>
+<script type="application/json" id="data">null</script>
+<script>
+const SHELL=document.documentElement.outerHTML;
+const API='https://script.google.com/macros/s/AKfycbymD_Ko3pcmIe6KYi62HRx3C2wsETVJf04v59GdDv7xCyCj7udCX_zAtv7zMEhCy8coAA/exec'; // tempel URL Apps Script di antara tanda kutip
+const KEY='cbt-gustu',PKEY='cbt-gustu-paket',HASH=2716594707;
+const SAMPLE=`1. (Contoh) Hasil dari 12 x 8 adalah ...
+A. 86
+B. 96
+C. 108
+D. 112
+Kunci: B
+Pembahasan: 12 x 8 = 96.
+
+2. (Contoh) Ibu kota Provinsi Sulawesi Selatan adalah ...
+A. Manado
+B. Kendari
+C. Makassar
+D. Palu
+Kunci: C
+
+3. (Contoh) Air mendidih pada tekanan 1 atm di suhu ...
+A. 90 C
+B. 100 C
+C. 110 C
+D. 120 C
+Kunci: B`;
+const makePrompt=(mapel,kisi,n)=>`Buatkan ${n} soal latihan mata pelajaran ${mapel||'[ISI]'} berdasarkan kisi-kisi berikut:
+${kisi||'[TEMPEL KISI-KISI]'}
+
+Campurkan tiga bentuk soal sesuai kisi-kisi. Tulis tanpa format tebal, dipisah satu baris kosong. Nomor urut hanya di awal soal. Ikuti contoh ini persis:
+
+1. Pertanyaan pilihan ganda
+A. opsi
+B. opsi
+C. opsi
+D. opsi
+Kunci: A
+
+2. (PGK) Pertanyaan pilihan ganda kompleks
+A. opsi
+B. opsi
+C. opsi
+D. opsi
+Kunci: A, C
+
+3. Tentukan benar atau salah setiap pernyataan berikut
+Pernyataan: isi pernyataan (Benar)
+Pernyataan: isi pernyataan (Salah)
+Pernyataan: isi pernyataan (Benar)
+
+Di akhir setiap soal tambahkan baris "Materi: nama materi". Untuk soal pertama dari tiap materi, tambahkan juga "Rangkuman: ringkasan materi tersebut dalam 3 sampai 4 kalimat" di satu baris.`;
+
+function parse(text){
+  const qs=[],errs=[];let q=null,last=null;
+  const MARK=/^(.*?\S)\s*(?:\(\s*(benar|salah)\s*\)|\[\s*(benar|salah)\s*\]|(?:=|\||->|→|:|\s[-–—])\s*(benar|salah))\s*\.?$/i;
+  const tandai=t=>{const m=t.match(MARK);return m&&{t:m[1],k:(m[2]||m[3]||m[4])[0].toUpperCase()}};
+  const tanyaBS=q=>/benar.{0,12}salah/i.test(q.t);
+  for(const raw of text.replace(/\r/g,'').split('\n')){
+    const l=raw.replace(/\*\*/g,'').trim();let m,s;
+    if(!l)continue;
+    if(m=l.match(/^(?:soal\s*)?(\d+)\s*[.)]\s*(.*)/i)){
+      s=q&&!q.kk&&(tanyaBS(q)||q.o.some(o=>o.k))&&tandai(m[2]);
+      if(s){q.o.push(s);last=null;continue}
+      q={t:m[2],o:[],k:null,x:'',tipe:'pg',g:[]};qs.push(q);last='t';continue}
+    if(!q)continue;
+    if(/^tipe\s*:/i.test(l)){if(/pgk|kompleks/i.test(l))q.tipe='pgk'}
+    else if(/^(pgk|\(pgk\)|\[pgk\]|pilihan ganda kompleks)$/i.test(l))q.tipe='pgk';
+    else if(m=l.match(/^gambar\s*[:=]\s*(\S+)/i))q.g.push(m[1]);
+    else if(m=l.match(/^(?:kunci|jawaban)(?:\s+jawaban)?\s*[:=]\s*(.+)/i)){
+      const v=m[1];q.kk=true;last=null;
+      if(/benar|salah/i.test(v))q.kbs=v.match(/benar|salah|\b[BS]\b/gi).map(w=>w[0].toUpperCase());
+      else{const h=v.match(/^([A-E](?:\s*(?:,|&|\+|dan)\s*[A-E])*)(?![A-Za-z])/i);
+        if(h){q.k=[...new Set(h[1].toUpperCase().replace(/DAN/g,',').match(/[A-E]/g))].sort().join('');if(q.k.length>1)q.tipe='pgk'}}}
+    else if(m=l.match(/^materi\s*[:=]\s*(.+)/i)){q.m=m[1];last=null}
+    else if(m=l.match(/^rangkuman\s*[:=]\s*(.*)/i)){q.r=m[1];last='r'}
+    else if(m=l.match(/^pembahasan\s*[:=]\s*(.*)/i)){q.x=m[1];last='x'}
+    else if(m=l.match(/^([A-Ea-e])\s*[.)]\s+(.*)/)){q.o.push({id:m[1].toUpperCase(),t:m[2]});last='o'}
+    else{
+      const awalan=/^(?:pernyataan\s*\d*\s*[:.)]|[-•*])\s*/i;
+      s=last!=='x'&&last!=='r'&&(awalan.test(l)||tanyaBS(q)||q.o.some(o=>o.k))&&tandai(l.replace(awalan,''));
+      if(s){q.o.push(s);last=null}
+      else if(last==='t')q.t+=(q.t?'\n':'')+l;
+      else if(last==='x')q.x+=' '+l;
+      else if(last==='r')q.r+=' '+l;
+      else if(last==='o')q.o[q.o.length-1].t+=' '+l;
+    }
+  }
+  const R={};qs.forEach(q=>{if(q.m&&q.r)R[q.m.toLowerCase()]=q.r});
+  qs.forEach((q,i)=>{
+    const no=`Soal ${i+1}`,tag=/\s*[(\[]\s*(?:pgk|pilihan ganda kompleks)\s*[)\]]\s*|\b(?:pgk|pilihan ganda kompleks)\b\s*[:\-]?\s*/ig;
+    if(q.m&&!q.r)q.r=R[q.m.toLowerCase()];
+    if(tag.test(q.t)){q.tipe='pgk';q.t=q.t.replace(tag,' ').trim()}
+    // semua pilihan bertanda benar/salah berarti soal benar-salah
+    q.o=q.o.map(o=>{if(o.k)return o;const s=tandai(o.t);return s?{...o,...s}:o});
+    if(q.kbs&&q.kbs.length===q.o.length)q.o.forEach((o,j)=>o.k=q.kbs[j]);
+    const n=q.o.filter(o=>o.k).length;
+    if(n&&n===q.o.length){q.tipe='bs';q.k=null;q.o=q.o.map((o,j)=>({id:String(j+1),t:o.t,k:o.k}));return}
+    if(n||q.kbs||(tanyaBS(q)&&!q.k)){errs.push(`${no}: soal benar/salah harus ada tulisan (Benar) atau (Salah) di setiap pernyataan.`);return}
+    if(q.o.length<2)errs.push(`${no}: pilihan jawabannya kurang dari 2.`);
+    else if(!q.k||![...q.k].every(k=>q.o.some(o=>o.id===k)))errs.push(`${no}: baris "Kunci: huruf" belum ada atau hurufnya tidak cocok.`);
+  });
+  if(!qs.length)errs.push('Belum ada soal yang terbaca. Awali tiap soal dengan nomor, misalnya "1. ".');
+  return{qs,errs};
+}
+const terisi=(q,a)=>q.tipe==='bs'?!!a&&q.o.every((o,j)=>a[j]):!!a;
+const benarkah=(q,a)=>q.tipe==='bs'?!!a&&q.o.every((o,j)=>a[j]===o.k):a===q.k;
+const disentuh=a=>!!a&&Object.keys(a).length>0;
+function grade(qs,ans){
+  const benar=qs.filter((q,i)=>benarkah(q,ans[i])).length;
+  const kosong=qs.filter((q,i)=>!disentuh(ans[i])).length;
+  return{benar,kosong,salah:qs.length-benar-kosong,nilai:Math.round(benar/qs.length*100)};
+}
+const LABEL={pg:'Pilihan ganda',pgk:'Pilihan ganda kompleks, pilih semua jawaban yang benar',bs:'Benar atau salah, jawab setiap pernyataan'};
+function pilihan(q){
+  const i=S.i,a=S.ans[i];
+  if(q.tipe==='bs')return q.o.map((o,j)=>el('div',{className:'st'},el('p',{textContent:o.t}),el('div',{className:'row'},
+    ...['B','S'].map(v=>btn(v==='B'?'Benar':'Salah',()=>{S.ans[i]={...S.ans[i],[j]:v};go()},a&&a[j]===v?'p':'')))));
+  const multi=q.tipe==='pgk';
+  return q.o.map(o=>{const on=multi?(a||'').includes(o.id):a===o.id;
+    return btn(`${multi?(on?'☑ ':'☐ '):''}${o.id}. ${o.t}`,()=>{
+      S.ans[i]=multi?(on?a.replace(o.id,''):[...(a||''),o.id].sort().join('')):o.id;go()},'opt'+(on?' sel':''))});
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+const app=document.getElementById('app');
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+const EMBED=JSON.parse(document.getElementById('data').textContent);
+let packs=EMBED||[{nama:'Contoh soal',min:30,acak:true,text:SAMPLE}];
+let S=store.get(KEY)||{view:'login'};
+let timer=null,confirming=false,PW='',net='';
+// ---- file soal dan gambar ----
+const aman=u=>/^(data:image\/|https:\/\/)/.test(u||'');
+function gambar(q,img){return(q.g||[]).map(id=>{const u=(img&&img[id])||id;return aman(u)?el('img',{src:u,alt:'Gambar soal',className:'gb'}):el('p',{className:'no',textContent:'Gambar tidak ditemukan.'})})}
+async function kecilkan(blob){
+  const bmp=await createImageBitmap(blob),c=document.createElement('canvas');
+  for(let max=1000;max>=200;max*=.8){
+    const s=Math.min(1,max/Math.max(bmp.width,bmp.height));
+    c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+    const u=c.toDataURL('image/jpeg',.75);if(u.length<45000)return u;
+  }
+  throw new Error('Gambar terlalu besar.');
+}
+const idBaru=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function unzip(buf){
+  const v=new DataView(buf),u=new Uint8Array(buf),out={};
+  let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('File Word tidak valid.');
+  let p=v.getUint32(e+16,true);
+  for(let i=0,n=v.getUint16(e+10,true);i<n;i++){
+    const how=v.getUint16(p+10,true),size=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),off=v.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+    const start=off+30+v.getUint16(off+26,true)+v.getUint16(off+28,true),data=u.slice(start,start+size);
+    out[name]=async()=>how===0?data:new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+  }
+  return out;
+}
+async function bacaDocx(file){
+  const z=await unzip(await file.arrayBuffer()),img={};
+  const xml=async n=>z[n]?new DOMParser().parseFromString(new TextDecoder().decode(await z[n]()),'application/xml'):null;
+  const all=(n,t)=>n?[...n.getElementsByTagName(t)]:[],val=(n,t)=>all(n,t)[0]?.getAttribute('w:val');
+  const doc=await xml('word/document.xml'),rels=await xml('word/_rels/document.xml.rels'),num=await xml('word/numbering.xml');
+  const target={};all(rels,'Relationship').forEach(r=>target[r.getAttribute('Id')]=r.getAttribute('Target'));
+  // penomoran otomatis Word tidak tersimpan sebagai teks, jadi disusun ulang
+  const abs={};all(num,'w:abstractNum').forEach(a=>{const L={};all(a,'w:lvl').forEach(l=>L[l.getAttribute('w:ilvl')]={f:val(l,'w:numFmt'),s:+val(l,'w:start')||1});abs[a.getAttribute('w:abstractNumId')]=L});
+  const nums={};all(num,'w:num').forEach(n=>nums[n.getAttribute('w:numId')]=abs[val(n,'w:abstractNumId')]);
+  const count={};
+  async function para(p){
+    let t='';const pics=[];
+    for(const n of all(p,'*')){
+      if(n.tagName==='w:t')t+=n.textContent;
+      else if(n.tagName==='w:tab'&&n.parentNode.tagName==='w:r')t+=' ';
+      else if(n.tagName==='w:br')t+='\n';
+      else if(n.tagName==='a:blip'||n.tagName==='v:imagedata'){
+        const path=target[n.getAttribute('r:embed')||n.getAttribute('r:id')];
+        const f=path&&z['word/'+path.replace(/^\/?(word\/)?/,'')];
+        if(f)try{const ext=path.split('.').pop().toLowerCase(),id=idBaru();
+          img[id]=await kecilkan(new Blob([await f()],{type:ext==='png'?'image/png':ext==='gif'?'image/gif':'image/jpeg'}));pics.push('Gambar: '+id)}
+        catch{pics.push('Gambar: gagal-dibaca')}
+      }
+    }
+    const id=val(p,'w:numId'),lv=val(p,'w:ilvl')||'0',d=nums[id]?.[lv];
+    if(d&&t.trim()){
+      if(d.f==='bullet')t='- '+t;
+      else{const key=id+':'+lv;count[key]=count[key]===undefined?d.s:count[key]+1;const c=count[key];
+        if(d.f==='decimal'){t=c+'. '+t;for(const k in count)if(k!==key&&count[k+'f']!=='decimal')delete count[k]}
+        else if(/Letter/.test(d.f))t='ABCDEFGHIJ'[(c-1)%10]+'. '+t;
+        count[key+'f']=d.f}
+    }
+    return[t,...pics].filter(x=>x.trim()).join('\n');
+  }
+  const lines=[];
+  for(const n of all(doc,'w:body')[0].children){
+    if(n.tagName==='w:p')lines.push(await para(n));
+    else if(n.tagName==='w:tbl')for(const tr of all(n,'w:tr')){
+      const cells=[];for(const tc of all(tr,'w:tc')){const t=[];for(const p of all(tc,'w:p'))t.push(await para(p));cells.push(t.filter(Boolean).join('\n'))}
+      lines.push(cells.filter(Boolean).join(cells.some(c=>c.includes('\n'))?'\n':' | '));
+    }
+  }
+  return{text:lines.filter(Boolean).join('\n'),img};
+}
+const ratakan=list=>list.flatMap(({img,...p})=>[p,...Object.entries(img||{}).filter(([id])=>p.text.includes(id)).map(([id,data])=>({gambar:id,paket:p.nama,data}))]);
+function susun(rows){
+  const list=rows.filter(r=>!r.gambar);
+  rows.filter(r=>r.gambar).forEach(r=>{const p=list.find(p=>p.nama===r.paket);if(p)(p.img=p.img||{})[r.gambar]=r.data});
+  return list;
+}
+async function call(body){
+  const r=await fetch(API,body?{method:'POST',body:JSON.stringify(body)}:{cache:'no-store'});
+  const d=await r.json();if(!d.ok)throw new Error(d.error);return d;
+}
+async function load(){
+  if(!API)return;
+  net='Memuat soal...';if(S.view==='home')render();
+  try{packs=susun((await call()).packs);net=''}catch{net='Gagal memuat soal. Cek internet lalu refresh.'}
+  if(S.view==='home'||S.view==='admin')render();
+}
+if(API)packs=[];
+function el(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});e.append(...kids.filter(k=>k!=null&&k!==false));return e}
+const btn=(label,fn,cls)=>el('button',{type:'button',textContent:label,onclick:fn,className:cls||''});
+function go(){store.set(KEY,S);render()}
+const to=view=>{S={view,role:S.role};go();scrollTo(0,0)};
+const adminPacks=()=>API?packs:store.get(PKEY)||packs;
+const field=(label,node)=>el('p',{},el('label',{htmlFor:node.id,textContent:label}),node);
+
+const cek=t=>{let h=5381;for(const c of t)h=(h*33^c.charCodeAt(0))>>>0;return h};
+function login(){
+  const pw=el('input',{id:'pw',type:'password',autocomplete:'off',autocapitalize:'characters',spellcheck:false}),err=el('p',{className:'no'});
+  const masuk=()=>{const t=pw.value.replace(/\s/g,'').toUpperCase();
+    if(cek(t)!==HASH){err.textContent='Password salah. Cek lagi ejaannya.';return}
+    PW=t;S={role:'admin'};to('admin');load()};
+  pw.onkeydown=e=>{if(e.key==='Enter')masuk()};
+  const lihat=el('input',{id:'lihat',type:'checkbox',onchange:()=>pw.type=lihat.checked?'text':'password'});
+  const form=el('div',{},field('Password admin',pw),el('p',{},el('label',{},lihat,' Lihat password')),btn('Masuk sebagai admin',masuk),err);
+  app.append(el('h1',{textContent:'CBT by Gustu'}),el('p',{className:'mut',textContent:'Latihan ujian dengan timer dan nilai otomatis.'}),
+    el('div',{className:'card'},btn('Masuk sebagai tamu',()=>{S={role:'tamu'};to('home');load()},'p')),
+    el('div',{className:'card'},form));
+}
+function start(p){
+  const r=parse(p.text);
+  S={view:'exam',role:S.role,img:p.img||{},nama:p.nama,qs:p.acak?shuffle(r.qs):r.qs,ans:{},flag:{},i:0,end:Date.now()+p.min*60000};go();scrollTo(0,0);
+}
+function home(){
+  const list=S.role==='admin'?adminPacks():packs;
+  app.append(el('h1',{textContent:'Beranda'}),el('p',{className:'mut',textContent:'Pilih soal. Waktu langsung berjalan setelah tombol Kerjakan ditekan.'}),
+    ...list.map(p=>el('div',{className:'card'},el('h2',{textContent:p.nama}),el('p',{className:'mut',textContent:`${parse(p.text).qs.length} soal, ${p.min} menit`}),btn('Kerjakan',()=>start(p),'p'))),
+    el('p',{textContent:'Belum ada soal.',hidden:!!list.length||!!net}),el('p',{textContent:net}),
+    el('div',{className:'row'},S.role==='admin'&&btn('Panel admin',()=>to('admin')),btn('Keluar',()=>{S={};to('login')})));
+}
+function download(list){
+  const json=JSON.stringify(list).replace(/</g,'\\u003c');
+  const html='<!doctype html>\n'+SHELL.replace(/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+  const a=el('a',{href:URL.createObjectURL(new Blob([html],{type:'text/html'})),download:'index.html'});
+  document.body.append(a);a.click();a.remove();
+}
+function admin(){
+  if(S.role!=='admin'||(API&&!PW))return login();
+  if(API&&net){app.append(el('p',{textContent:net}),btn('Coba lagi',load));return}
+  const list=adminPacks(),msg=el('p',{role:'status'});
+  const save=async l=>{
+    if(API){
+      msg.textContent='Menyimpan...';
+      try{await call({pw:PW,packs:ratakan(l)});packs=l;render()}catch(e){alert('Gagal menyimpan: '+e.message)}
+      return}
+    if(!store.set(PKEY,l)){packs=l;alert('Penyimpanan browser penuh atau diblokir. Segera unduh web untuk teman.')}render()};
+  const nama=el('input',{id:'nama',type:'text'}),min=el('input',{id:'menit',type:'number',min:1,max:300,value:30});
+  const acak=el('input',{id:'acak',type:'checkbox',checked:true});
+  const kisi=el('textarea',{id:'kisi',className:'s'}),jml=el('input',{id:'jml',type:'number',min:1,max:100,value:20});
+  const soal=el('textarea',{id:'soal'});
+  const IMG={},info=el('p',{role:'status',className:'mut'});
+  const pilihFile=el('input',{id:'file',type:'file',accept:'.docx,.txt',onchange:async()=>{
+    const f=pilihFile.files[0];if(!f)return;info.textContent='Membaca file...';
+    try{
+      if(/\.docx$/i.test(f.name)){const r=await bacaDocx(f);soal.value=r.text;Object.assign(IMG,r.img)}
+      else if(/\.txt$/i.test(f.name))soal.value=await f.text();
+      else throw new Error('Pakai file .docx atau .txt.');
+      if(!nama.value.trim())nama.value=f.name.replace(/\.\w+$/,'');
+      const r=parse(soal.value),c=t=>r.qs.filter(q=>q.tipe===t).length;
+      info.textContent=`Terbaca ${r.qs.length} soal: ${c('pg')} PG, ${c('pgk')} PGK, ${c('bs')} benar/salah. `+(r.errs.length?r.errs.join(' '):'Tekan Simpan soal.');
+    }catch(e){info.textContent='Gagal membaca file: '+e.message}
+    pilihFile.value='';
+  }});
+  const noG=el('input',{id:'nog',type:'number',min:1,value:1});
+  const pilihG=el('input',{id:'gfile',type:'file',accept:'image/*',onchange:async()=>{
+    const f=pilihG.files[0];if(!f)return;
+    const at=new RegExp('^[ \\t*]*(?:soal\\s*)?'+(+noG.value)+'\\s*[.)].*$','mi').exec(soal.value);
+    if(!at){info.textContent=`Nomor ${noG.value} tidak ada di kotak soal. Isi soalnya dulu.`}
+    else try{const id=idBaru();IMG[id]=await kecilkan(f);const p=at.index+at[0].length;
+      soal.value=soal.value.slice(0,p)+'\nGambar: '+id+soal.value.slice(p);info.textContent=`Gambar masuk ke soal nomor ${noG.value}. Tekan Simpan soal.`}
+    catch(e){info.textContent='Gagal membaca gambar: '+e.message}
+    pilihG.value='';
+  }});
+  app.append(el('h1',{textContent:'Panel admin'}),
+    el('div',{className:'card'},el('h2',{textContent:'1. Buat soal pakai AI'}),field('Mata pelajaran',nama),field('Kisi-kisi',kisi),
+      el('div',{className:'row'},el('label',{},'Jumlah soal ',jml),btn('Salin perintah AI',()=>{
+        const t=makePrompt(nama.value,kisi.value,jml.value);
+        const fail=()=>{soal.value=t;soal.select();msg.textContent='Salin manual teks di kotak soal, lalu hapus.'};
+        try{navigator.clipboard.writeText(t).then(()=>msg.textContent='Perintah tersalin. Tempel ke AI, lalu bawa hasilnya ke langkah 2.',fail)}catch{fail()}
+      })),msg),
+    el('div',{className:'card'},el('h2',{textContent:'2. Masukkan soal'}),field('Pilih file soal (.docx atau .txt)',pilihFile),field('Atau tempel di sini',soal),
+      el('div',{className:'row'},el('label',{},'Tambah gambar ke soal nomor ',noG),pilihG),info,
+      el('div',{className:'row'},el('label',{},'Waktu ',min,' menit'),el('label',{},acak,' Acak urutan')),
+      el('div',{className:'row'},btn('Simpan soal',()=>{
+        const r=parse(soal.value),errs=nama.value.trim()?r.errs:['Isi mata pelajaran di langkah 1.',...r.errs];
+        if(errs.length){err.replaceChildren(...errs.map(t=>el('p',{textContent:t})));return}
+        save([...list.filter(p=>p.nama!=='Contoh soal'&&p.nama!==nama.value.trim()),{img:Object.fromEntries(Object.entries(IMG).filter(([id])=>soal.value.includes(id))),nama:nama.value.trim(),min:Math.min(300,Math.max(1,Math.round(+min.value)||30)),acak:acak.checked,text:soal.value}]);
+      },'p'))));
+  const err=el('div',{className:'no'});app.lastChild.append(err);
+  app.append(...[el('div',{className:'card'},el('h2',{textContent:'Soal tersimpan'}),
+      ...list.map((p,i)=>el('div',{className:'row'},el('span',{textContent:`${p.nama} (${parse(p.text).qs.length} soal)`}),btn('Hapus',e=>{
+        const b=e.target;if(b.textContent==='Hapus'){b.textContent='Yakin hapus?';return}save(list.filter((_,j)=>j!==i))}))),
+      !list.length&&el('p',{textContent:'Belum ada soal.'})),
+    !API&&el('div',{className:'card'},el('h2',{textContent:'3. Bagikan ke teman'}),
+      el('p',{textContent:'Soal yang disimpan baru ada di perangkat ini. Unduh file di bawah, lalu kirim atau upload file itu supaya teman bisa melihat soalnya.'}),
+      btn('Unduh web untuk teman',()=>download(list),'p')),
+    el('div',{className:'row'},btn('Lihat beranda',()=>to('home')),btn('Keluar',()=>{S={};to('login')}))].filter(Boolean));
+}
+function finish(){S.view='result';confirming=false;go();scrollTo(0,0)}
+function exam(){
+  const q=S.qs[S.i],n=S.qs.length;
+  const clock=el('div',{className:'time'});
+  const tick=()=>{const s=Math.max(0,Math.ceil((S.end-Date.now())/1000));
+    clock.textContent=[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
+    clock.classList.toggle('no',s<=60);if(!s)finish()};
+  const soal=el('div',{className:'card'},el('h2',{textContent:`Soal ${S.i+1} dari ${n}`}),el('p',{className:'mut',textContent:LABEL[q.tipe||'pg']}),el('p',{className:'q',textContent:q.t}),...gambar(q,S.img),
+    ...pilihan(q),
+    el('div',{className:'row'},
+      Object.assign(btn('Sebelumnya',()=>{S.i--;go()}),{disabled:S.i===0}),
+      btn(S.flag[S.i]?'Batal ragu-ragu':'Ragu-ragu',()=>{S.flag[S.i]=!S.flag[S.i];go()}),
+      Object.assign(btn('Berikutnya',()=>{S.i++;go()},'p'),{disabled:S.i===n-1})));
+  const kosong=S.qs.filter((q,i)=>!terisi(q,S.ans[i])).length;
+  const side=el('div',{className:'card'},el('div',{className:'mut',textContent:'Sisa waktu'}),clock,
+    el('div',{className:'map row'},...S.qs.map((_,i)=>btn(String(i+1),()=>{S.i=i;go()},[S.flag[i]?'flag':terisi(S.qs[i],S.ans[i])?'done':'',i===S.i?'cur':''].join(' ')))),
+    el('div',{className:'row'},...(confirming
+      ?[el('p',{textContent:kosong?`Masih ${kosong} soal belum lengkap. Kumpulkan sekarang?`:'Kumpulkan sekarang?'}),btn('Ya, kumpulkan',finish,'p'),btn('Kembali',()=>{confirming=false;render()})]
+      :[btn('Selesai ujian',()=>{confirming=true;render()})])));
+  side.querySelector('.map').style.display='grid';
+  app.append(el('div',{className:'exam'},soal,side));
+  timer=setInterval(tick,500);tick();
+}
+function koreksi(){
+  const T={};
+  S.qs.forEach((q,i)=>{if(benarkah(q,S.ans[i]))return;const k=q.m||'Soal lain';(T[k]=T[k]||{no:[],r:q.r,x:[]});T[k].no.push(i+1);if(!q.r&&q.x)T[k].x.push(`No. ${i+1}: ${q.x}`)});
+  const list=Object.entries(T);
+  return el('div',{className:'card'},el('h2',{textContent:list.length?'Materi yang perlu dipelajari lagi':'Semua benar, mantap!'}),
+    ...list.map(([m,t])=>el('div',{className:'st'},el('p',{},el('strong',{textContent:m}),` (salah atau kosong di nomor ${t.no.join(', ')})`),
+      el('p',{textContent:t.r||t.x.join(' ')||'Rangkuman belum tersedia.'}))));
+}
+function result(){
+  const g=grade(S.qs,S.ans);
+  app.append(el('div',{className:'card'},el('h1',{textContent:'Hasil ujian'}),el('div',{className:'score',textContent:g.nilai}),
+    el('p',{textContent:`Benar ${g.benar}, salah ${g.salah}, kosong ${g.kosong} dari ${S.qs.length} soal`}),
+    el('div',{className:'row'},btn('Kembali ke beranda',()=>to('home'),'p'))),
+    koreksi(),
+    ...S.qs.map((q,i)=>{const a=S.ans[i],ok=benarkah(q,a),bs=v=>v?(v==='B'?'Benar':'Salah'):'tidak dijawab';
+      const f=ids=>ids?[...ids].map(id=>`${id}. ${q.o.find(o=>o.id===id).t}`).join('; '):'tidak dijawab';
+      const detail=q.tipe==='bs'
+        ?q.o.map((o,j)=>el('p',{textContent:`${o.t} (jawabanmu: ${bs(a&&a[j])}, kunci: ${bs(o.k)})`}))
+        :[el('p',{textContent:'Jawabanmu: '+f(a)}),!ok&&el('p',{textContent:'Kunci: '+f(q.k)})];
+      return el('div',{className:'card'},el('h2',{className:ok?'ok':'no',textContent:`Soal ${i+1}: ${ok?'Benar':disentuh(a)?'Salah':'Kosong'}`}),
+        el('p',{className:'q',textContent:q.t}),...gambar(q,S.img),...detail,q.x&&el('p',{className:'mut',textContent:'Pembahasan: '+q.x}))}));
+}
+function render(){clearInterval(timer);app.replaceChildren();({login,home,admin,exam,result}[S.view]||login)()}
+render();load();
+</script>
+</body></html>
