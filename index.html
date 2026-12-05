@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
-<title>CBT by Gustu</title>
+<script>
+// ISI DI SINI: tempel URL Apps Script (berakhiran /exec) di antara tanda kutip
+const AI_API='https://script.google.com/macros/s/AKfycbwMq-SgAC2JwtZS8fCHqrtNB27IZxRBqL5A0zIVSU1gb7iAc7Yahmz2a6AHHwPP5hKG/exec';
+</script>
+<title>Raih Prestasi</title>
 <style>
 /* layout: satu kolom; saat ujian soal kiri + peta nomor kanan (menumpuk di HP) */
 :root{--bg:#fff;--card:#fff;--fg:#14202e;--mut:#5b6b80;--line:#dbe4f0;--acc:#1459c7;--on:#fff;--ok:#18794e;--no:#b42318;--flag:#f2b705;color-scheme:light}
@@ -22,7 +26,7 @@ button.p{background:var(--acc);border-color:var(--acc);color:var(--on);font-weig
 .map .done{background:var(--acc);color:var(--on)}.map .flag{background:var(--flag);color:#14202e}.map .cur{outline:3px solid var(--fg)}
 .time{font:700 1.4rem ui-monospace,monospace;font-variant-numeric:tabular-nums}
 .score{font-size:4rem;font-weight:800;line-height:1.1}.ok{color:var(--ok)}.no{color:var(--no)}.q{white-space:pre-wrap}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.055;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='150'%3E%3Ctext x='20' y='100' transform='rotate(-24 115 75)' font-family='sans-serif' font-size='19' font-weight='700' fill='%231459c7'%3ECBT BY GUSTU%3C/text%3E%3C/svg%3E")}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.055;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='150'%3E%3Ctext x='20' y='100' transform='rotate(-24 115 75)' font-family='sans-serif' font-size='19' font-weight='700' fill='%231459c7'%3ERAIH PRESTASI%3C/text%3E%3C/svg%3E")}
 .side{position:fixed;top:50%;writing-mode:vertical-rl;transform:translateY(-50%);font-weight:800;font-size:1.6rem;letter-spacing:.3em;color:var(--acc);white-space:nowrap}
 .side.l{left:18px;transform:translateY(-50%) rotate(180deg)}.side.r{right:18px}
 @media(max-width:1050px){.side{font-size:.65rem;font-weight:700}.side.l,.side.r{left:auto;right:auto}.side.l{left:2px}.side.r{right:2px}main{padding-left:22px!important;padding-right:22px!important}}
@@ -32,9 +36,343 @@ textarea.s{min-height:90px}
 .gb{display:block;max-width:100%;margin:8px 0;border:1px solid var(--line);border-radius:6px}input[type=file]{max-width:100%;font:inherit}
 .st{border-top:1px solid var(--line);padding-block:10px}.st p{margin:0}.st .row{margin-top:8px}
 </style>
-<div class="side l" aria-hidden="true">CBT BY GUSTU</div><div class="side r" aria-hidden="true">CBT BY GUSTU</div>
+<div class="side l" aria-hidden="true">RAIH PRESTASI</div><div class="side r" aria-hidden="true">RAIH PRESTASI</div>
 <main id="app"><p>Kalau tulisan ini tidak hilang, buka file ini di browser Chrome. Kalau di Chrome masih muncul, ada salah ketik saat mengedit file.</p></main>
 <script type="application/json" id="data">null</script>
+<script>
+// Tema ceria + XP, level, streak harian, konfeti. Dimuat paling awal.
+(()=>{
+const st=document.createElement('style');
+st.textContent=`:root{--bg:#f4f1ff;--acc:#6c3df0;--line:#e3dcff;--flag:#ffb703}
+body{background:linear-gradient(160deg,#eaf2ff 0%,#f4eaff 55%,#ffeef6 100%) fixed;font-family:'Segoe UI',system-ui,sans-serif}
+h1,.score{background:linear-gradient(90deg,#6c3df0,#ff4fa3);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.card{border-radius:16px;box-shadow:0 6px 20px rgba(108,61,240,.1);animation:rp-up .3s both}
+button{border-radius:12px;transition:transform .12s,box-shadow .12s}
+button:active:not(:disabled){transform:scale(.96)}
+button.p{background:linear-gradient(135deg,#6c3df0,#ff4fa3);border:0;box-shadow:0 4px 12px rgba(108,61,240,.3)}
+.opt:hover:not(:disabled){transform:translateX(4px);border-color:var(--acc)}
+.rp-bar{height:10px;background:#e3dcff;border-radius:9px;overflow:hidden;margin-top:8px}
+.rp-bar i{display:block;height:100%;background:linear-gradient(90deg,#6c3df0,#ff4fa3)}
+.rp-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b1a66;color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;z-index:9;animation:rp-up .3s both}
+.rp-c{position:fixed;top:-10px;width:10px;height:14px;z-index:9;pointer-events:none;animation:rp-f 2.2s linear forwards}
+@keyframes rp-up{from{opacity:.5;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes rp-f{to{transform:translateY(105vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}`;
+document.head.append(st);
+const K='rp-xp',lv=x=>Math.floor(x/100)+1,hari=t=>new Date(t).toLocaleDateString('en-CA');
+const get=()=>{try{return JSON.parse(localStorage.getItem(K))||{xp:0,streak:0,last:''}}catch{return{xp:0,streak:0,last:''}}};
+const put=d=>{try{localStorage.setItem(K,JSON.stringify(d))}catch{}};
+function toast(m){const e=document.createElement('div');e.className='rp-toast';e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),2600)}
+function confetti(){
+  const C=['#6c3df0','#ff4fa3','#ffb703','#2ec4b6','#4cc9f0'];
+  for(let i=0;i<50;i++){const s=document.createElement('span');s.className='rp-c';
+    Object.assign(s.style,{left:Math.random()*100+'vw',background:C[i%5],animationDelay:Math.random()*.6+'s'});
+    document.body.append(s);setTimeout(()=>s.remove(),3200)}
+}
+const d0=get(),t0=hari(Date.now());
+if(d0.last!==t0){d0.streak=d0.last===hari(Date.now()-864e5)?d0.streak+1:1;d0.last=t0;put(d0)}
+window.XP={confetti,
+  add(n,why){const d=get(),a=lv(d.xp);d.xp+=n;put(d);toast(`+${n} XP ${why||''}`);
+    if(lv(d.xp)>a){confetti();setTimeout(()=>toast('Naik ke Level '+lv(d.xp)+'! 🎉'),2700)}},
+  bar(){const d=get();
+    return el('div',{className:'card'},el('strong',{textContent:`⭐ Level ${lv(d.xp)} · ${d.xp} XP · 🔥 ${d.streak} hari beruntun`}),
+      el('div',{className:'rp-bar'},Object.assign(el('i'),{style:`width:${d.xp%100}%`})),
+      el('p',{className:'mut',textContent:'Kerjakan ujian, tanya AI, dan menang duel untuk dapat XP.'}))}};
+})();
+</script>
+<script>
+// Klien AI. Kunci Gemini ada di Apps Script, bukan di sini.
+const SYS='Kamu tutor ramah untuk pelajar Indonesia. Jelaskan dengan bahasa sederhana, singkat, dan beri contoh sehari-hari. Jawab dalam Bahasa Indonesia. Kalau tidak yakin, katakan terus terang.';
+async function tanyaAI(prompt,{json=false,system=SYS}={}){
+  if(!AI_API)throw new Error('AI_API belum diisi di belajar/ai.js');
+  const r=await fetch(AI_API,{method:'POST',body:JSON.stringify({action:'ai',prompt,system,json})});
+  const d=await r.json();
+  if(!d.ok)throw new Error(d.error||'AI gagal menjawab.');
+  return d.text;
+}
+const PROMPT={
+  poin:s=>`Rangkum materi atau topik berikut menjadi 5 sampai 8 poin penting. Tiap poin satu baris, diawali "- ", singkat dan mudah dipahami pelajar.\n\n${s}`,
+  peta:s=>`Buat peta konsep berbentuk teks dari materi atau topik berikut. Baris pertama adalah topik utama. Cabang diawali "- ", sub-cabang diawali dua spasi lalu "- ". Maksimal 3 tingkat.\n\n${s}`,
+  kartu:s=>`Buat 8 flashcard dari materi atau topik berikut. Balas HANYA JSON array seperti [{"q":"pertanyaan singkat","a":"jawaban singkat"}].\n\n${s}`
+};
+</script>
+<script>
+// Ruang Belajar: Tanya AI, Rangkum (poin, peta konsep, flashcard), Video + catatan.
+// Dimuat SEBELUM skrip utama; dipanggil lewat render() dengan S.view === 'belajar'.
+(()=>{
+const m={tab:'tanya',chat:[],busy:false,err:'',q:'',src:'',mode:'poin',out:'',cards:[],url:'',note:'',nout:'',topik:''};
+const TABS=[['tanya','Tanya AI'],['rangkum','Rangkum'],['video','Video']];
+const MODE={poin:'Poin penting',peta:'Peta konsep',kartu:'Flashcard'};
+const set=(k,v)=>{m[k]=v;render()};
+const run=async f=>{m.busy=true;m.err='';render();try{await f()}catch(e){m.err=e.message||'Gagal.'}m.busy=false;render()};
+const yt=u=>{const x=(u||'').match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);return x&&x[1]};
+const kirimBtn=(label,fn)=>Object.assign(btn(m.busy?'Berpikir...':label,fn,'p'),{disabled:m.busy});
+const area=(key,ph,cls)=>{const t=el('textarea',{className:cls||'',placeholder:ph,value:m[key],oninput:()=>{m[key]=t.value}});return t};
+
+function tanya(){
+  const q=area('q','Tulis pertanyaan, misalnya: jelaskan fotosintesis dengan contoh','s');
+  const kirim=()=>{
+    const t=q.value.trim();if(!t||m.busy)return;
+    m.chat.push({u:1,t});m.q='';
+    const ctx=m.chat.slice(-7).map(c=>(c.u?'Siswa: ':'Tutor: ')+c.t).join('\n');
+    run(async()=>{m.chat.push({t:await tanyaAI(ctx+'\nTutor:')});window.XP&&XP.add(3,'tanya AI')});
+  };
+  app.append(el('div',{className:'card'},
+    !m.chat.length&&el('p',{className:'mut',textContent:'Tanyakan konsep yang sulit. Tutor menjawab dengan bahasa sederhana.'}),
+    ...m.chat.map(c=>el('p',{className:'q'+(c.u?' mut':''),textContent:(c.u?'Kamu: ':'Tutor: ')+c.t})),
+    q,el('div',{className:'row'},kirimBtn('Kirim',kirim),btn('Hapus chat',()=>set('chat',[])))));
+}
+
+function rangkum(){
+  const t=area('src','Tempel teks materi atau tulis topik...');
+  const buat=()=>{
+    const s=t.value.trim();if(!s||m.busy)return;
+    run(async()=>{
+      if(m.mode==='kartu'){
+        const j=await tanyaAI(PROMPT.kartu(s),{json:true});
+        let a;try{a=JSON.parse(j.replace(/```json|```/g,'').trim())}catch{a=null}
+        if(!Array.isArray(a))throw new Error('Flashcard tidak terbaca, coba lagi.');
+        m.cards=a.filter(c=>c&&c.q&&c.a);m.out='';
+      }else{m.out=await tanyaAI(PROMPT[m.mode](s));m.cards=[]}
+      window.XP&&XP.add(5,'rangkuman');
+    });
+  };
+  const kartu=c=>{let buka=false;const b=btn('',()=>{buka=!buka;b.textContent=buka?'Jawab: '+c.a:'Tanya: '+c.q},'opt');b.textContent='Tanya: '+c.q;return b};
+  app.append(el('div',{className:'card'},
+    el('div',{className:'row'},...Object.entries(MODE).map(([k,l])=>btn(l,()=>set('mode',k),k===m.mode?'p':''))),
+    t,el('div',{className:'row'},kirimBtn('Buat rangkuman',buat))),
+    (m.out||m.cards.length)&&el('div',{className:'card'},m.out&&el('p',{className:'q',textContent:m.out}),...m.cards.map(kartu)));
+}
+
+function video(){
+  const id=yt(m.url);
+  const u=el('input',{type:'text',placeholder:'Tempel link YouTube',value:m.url,onchange:()=>set('url',u.value.trim())});
+  const tp=el('input',{type:'text',placeholder:'Cari topik, misalnya persamaan linear kelas 8',value:m.topik,oninput:()=>{m.topik=tp.value}});
+  const cari=btn('Cari di YouTube',()=>{const k=tp.value.trim();if(k)open('https://www.youtube.com/results?search_query='+encodeURIComponent(k+' pelajaran'),'_blank','noopener')});
+  const ifr=id?el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+id,title:'Video materi',allowFullscreen:true})
+    :el('p',{className:'mut',textContent:m.url?'Link YouTube tidak dikenali.':'Tempel link video untuk memutarnya di sini.'});
+  if(id)Object.assign(ifr.style,{width:'100%',aspectRatio:'16/9',border:'0',borderRadius:'6px'});
+  const n=area('note','Tulis catatan sambil menonton...');n.style.minHeight='180px';
+  const rg=kirimBtn('Rangkum catatan',()=>{const s=n.value.trim();if(!s||m.busy)return;run(async()=>{m.nout=await tanyaAI(PROMPT.poin(s))})});
+  const grid=el('div',{},
+    el('div',{className:'card'},el('p',{},u),ifr,el('p',{},tp),cari),
+    el('div',{className:'card'},n,el('div',{className:'row'},rg),m.nout&&el('p',{className:'q',textContent:m.nout})));
+  Object.assign(grid.style,{display:'grid',gap:'14px',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))'});
+  app.append(grid);
+}
+
+function belajar(){
+  app.append(el('h1',{textContent:'Ruang Belajar'}),
+    el('p',{className:'mut',textContent:'Asisten AI, rangkuman, dan video materi.'}),
+    el('div',{className:'row'},...TABS.map(([k,l])=>btn(l,()=>set('tab',k),k===m.tab?'p':''))));
+  ({tanya,rangkum,video}[m.tab]||tanya)();
+  if(m.err)app.append(el('p',{className:'no',textContent:m.err}));
+  app.append(el('div',{className:'row'},btn('Kembali ke beranda',()=>to('home'))));
+}
+window.VIEWS=Object.assign(window.VIEWS||{},{belajar});
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+// Duel Room: LCC + Catur lewat PeerJS (tanpa server sendiri). Host menjalankan permainan, tamu mengirim jawaban/langkah.
+(()=>{
+const D={name:'',code:'',host:false,peer:null,conn:null,conns:[],me:'',ST:null,msg:'',sel:null,topik:'',pk:0,Q:[],a:{},tm2:0,clk:0,qend:0,pi:-1,pick:null};
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',LIM=15000,N=10;
+const set=()=>render();
+const G={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+
+// ---------- jaringan ----------
+function pub(){
+  const s=D.ST,o={...s,q:s.q&&{...s.q,ms:Math.max(0,s.q.end-Date.now())}};
+  D.conns.forEach(c=>c.open&&c.send({t:'st',s:o}));set();
+}
+function buatRoom(){
+  if(!D.name.trim()){D.msg='Isi namamu dulu.';return set()}
+  D.code=Array.from({length:5},()=>ABC[Math.random()*ABC.length|0]).join('');D.msg='Membuat room...';set();
+  const p=D.peer=new Peer('gustu-'+D.code);
+  p.on('open',()=>{D.host=true;D.me='h';D.msg='';D.ST={m:'lobi',pl:{h:{n:D.name.trim().slice(0,16),sc:0,gp:0}}};set()});
+  p.on('error',e=>{D.msg=e.type==='unavailable-id'?'Kode bentrok, coba lagi.':'Gagal membuat room ('+e.type+').';if(!D.ST)D.peer=null;set()});
+  p.on('connection',c=>{
+    D.conns.push(c);
+    c.on('data',d=>hostIn(c,d));
+    c.on('close',()=>{D.conns=D.conns.filter(x=>x!==c);const q=D.ST.pl[c.peer];if(q){q.off=1;pub()}});
+  });
+}
+function gabung(){
+  const n=D.name.trim(),code=D.code.trim().toUpperCase();
+  if(!n||!code){D.msg='Isi nama dan kode room.';return set()}
+  D.code=code;D.msg='Menyambung...';set();
+  const p=D.peer=new Peer();
+  p.on('error',e=>{D.msg=e.type==='peer-unavailable'?'Room tidak ditemukan.':'Gagal menyambung ('+e.type+').';set()});
+  p.on('open',id=>{
+    D.me=id;const c=D.conn=p.connect('gustu-'+code,{reliable:true});
+    c.on('open',()=>c.send({t:'join',n}));
+    c.on('data',d=>{if(d.t==='st'){D.ST=d.s;if(d.s.q)D.qend=Date.now()+d.s.q.ms;D.msg='';set()}});
+    c.on('close',()=>{if(D.ST){D.msg='Terputus dari room.';D.ST=null;set()}});
+  });
+}
+function keluar(){
+  try{D.peer&&D.peer.destroy()}catch{}
+  clearTimeout(D.tm2);clearInterval(D.clk);
+  Object.assign(D,{peer:null,conn:null,conns:[],ST:null,host:false,msg:'',sel:null,pi:-1,pick:null});
+}
+function hostIn(c,d){
+  const s=D.ST;
+  if(d.t==='join'){s.pl[c.peer]={n:String(d.n).slice(0,16),sc:(s.pl[c.peer]||{}).sc||0,gp:0};pub()}
+  else if(d.t==='ans')jawab(c.peer,d.c);
+  else if(d.t==='mv')langkah(c.peer,d.f,d.to);
+}
+
+// ---------- LCC ----------
+function mulaiLCC(qs){
+  const s=D.ST;D.Q=qs;Object.assign(s,{g:(s.g||0)+1,m:'lcc',n:qs.length,i:-1,q:null});
+  Object.values(s.pl).forEach(p=>p.gp=0);next();
+}
+function next(){
+  const s=D.ST;s.i++;
+  if(s.i>=s.n){s.m='akhir';s.q=null;return pub()}
+  const q=D.Q[s.i];D.a={};
+  s.q={t:q.t,o:q.o,end:Date.now()+LIM,rev:null};
+  Object.values(s.pl).forEach(p=>p.d=null);
+  clearTimeout(D.tm2);D.tm2=setTimeout(buka,LIM+300);pub();
+}
+function jawab(id,c){
+  const s=D.ST,q=s.q;
+  if(s.m!=='lcc'||!q||q.rev!==null||D.a[id]!==undefined||!s.pl[id])return;
+  D.a[id]=c;
+  const ok=c===D.Q[s.i].k,pt=ok?Math.round(50+50*Math.max(0,q.end-Date.now())/LIM):-20,p=s.pl[id];
+  p.sc+=pt;p.gp+=pt;p.d=pt;
+  if(Object.keys(D.a).length>=Object.values(s.pl).filter(x=>!x.off).length)buka();else pub();
+}
+function buka(){
+  const s=D.ST;if(!s.q||s.q.rev!==null)return;
+  clearTimeout(D.tm2);s.q.rev=D.Q[s.i].k;pub();D.tm2=setTimeout(next,2800);
+}
+const dariPaket=()=>{
+  const p=packs[D.pk];
+  const qs=p?parse(p.text).qs.filter(q=>q.tipe==='pg'&&q.k&&q.o.length>1).map(q=>({t:q.t,o:q.o.map(o=>o.t),k:q.o.findIndex(o=>o.id===q.k)})):[];
+  if(!qs.length){D.msg='Paket ini tidak punya soal pilihan ganda.';return set()}
+  D.msg='';mulaiLCC(shuffle(qs).slice(0,N));
+};
+async function dariAI(){
+  const t=D.topik.trim();if(!t){D.msg='Isi topiknya dulu.';return set()}
+  D.msg='AI sedang membuat soal...';set();
+  try{
+    const j=await tanyaAI(`Buat ${N} soal pilihan ganda tentang: ${t}. Balas HANYA JSON array seperti [{"t":"pertanyaan","o":["a","b","c","d"],"k":0}] dengan k = indeks jawaban benar (0 sampai 3).`,{json:true});
+    const a=JSON.parse(j.replace(/```json|```/g,'').trim()).filter(x=>x&&x.t&&Array.isArray(x.o)&&x.o.length>1&&Number.isInteger(x.k)&&x.o[x.k]!==undefined);
+    if(!a.length)throw 0;D.msg='';mulaiLCC(a);
+  }catch(e){D.msg='Soal AI gagal dibuat, coba lagi.';set()}
+}
+
+// ---------- Catur ----------
+function mulaiCatur(){
+  const s=D.ST,ids=Object.keys(s.pl).filter(i=>i!=='h'&&!s.pl[i].off);
+  if(!ids.length){D.msg='Belum ada lawan. Minta temanmu masuk dulu.';return set()}
+  D.msg='';D.ch=new Chess();Object.values(s.pl).forEach(p=>p.gp=0);
+  Object.assign(s,{g:(s.g||0)+1,m:'catur',w:'h',b:ids[0],fen:D.ch.fen(),turn:'w',over:null,q:null});pub();
+}
+function langkah(id,f,to){
+  const s=D.ST,ch=D.ch;
+  if(s.m!=='catur'||s.over||id!==(ch.turn()==='w'?s.w:s.b))return;
+  if(!ch.move({from:f,to,promotion:'q'}))return;
+  s.fen=ch.fen();s.turn=ch.turn();
+  if(ch.game_over()){
+    const w=ch.in_checkmate()?(ch.turn()==='w'?s.b:s.w):null;
+    s.over=w?s.pl[w].n+' menang (skakmat)':'Seri';
+    if(w){s.pl[w].sc+=150;s.pl[w].gp+=150}else[s.w,s.b].forEach(i=>{s.pl[i].sc+=50;s.pl[i].gp+=50});
+  }
+  pub();
+}
+function papan(){
+  const s=D.ST,ch=new Chess(s.fen),hitam=D.me===s.b,giliran=!s.over&&D.me===(s.turn==='w'?s.w:s.b);
+  const rows=ch.board(),tg=D.sel?ch.moves({square:D.sel,verbose:true}).map(m=>m.to):[];
+  const g=el('div');
+  Object.assign(g.style,{display:'grid',gridTemplateColumns:'repeat(8,1fr)',maxWidth:'420px',aspectRatio:'1',border:'2px solid #14202e'});
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const R=hitam?7-r:r,C=hitam?7-c:c,sq='abcdefgh'[C]+(8-R),pc=rows[R][C];
+    const b=el('button',{type:'button',textContent:pc?(pc.color==='w'?G[pc.type.toUpperCase()]:G[pc.type]):'',title:sq});
+    Object.assign(b.style,{aspectRatio:'1',padding:'0',border:'0',borderRadius:'0',fontSize:'clamp(20px,8vw,38px)',lineHeight:'1',color:'#14202e',
+      background:sq===D.sel?'#f2b705':tg.includes(sq)?'#7bc47f':(R+C)%2?'#9fb0d6':'#eef0f8'});
+    b.onclick=()=>{
+      if(!giliran)return;
+      if(D.sel&&tg.includes(sq)){const f=D.sel;D.sel=null;D.host?langkah('h',f,sq):D.conn.send({t:'mv',f,to:sq})}
+      else{D.sel=pc&&pc.color===s.turn?sq:null;set()}
+    };
+    g.append(b);
+  }
+  return g;
+}
+
+function hadiah(poin,menang){
+  const s=D.ST;if(D.paid===s.g)return;D.paid=s.g;
+  if(window.XP){XP.add(poin,'duel');if(menang)XP.confetti()}
+}
+// ---------- tampilan ----------
+const skor=key=>el('div',{className:'card'},el('h2',{textContent:key==='gp'?'Papan skor ronde ini':'Skor total room'}),
+  ...Object.entries(D.ST.pl).sort((a,b)=>b[1][key]-a[1][key]).map(([id,p],i)=>
+    el('p',{textContent:`${i+1}. ${p.n}${id===D.me?' (kamu)':''}${p.off?' (keluar)':''}: ${p[key]}`})));
+function masuk(){
+  const n=el('input',{type:'text',placeholder:'Namamu',value:D.name,maxLength:16,oninput:()=>{D.name=n.value}});
+  const k=el('input',{type:'text',placeholder:'Kode room',value:D.code,maxLength:5,autocapitalize:'characters',oninput:()=>{D.code=k.value}});
+  app.append(el('div',{className:'card'},el('p',{},n)),
+    el('div',{className:'card'},el('h2',{textContent:'Buat room'}),btn('Buat room baru',buatRoom,'p')),
+    el('div',{className:'card'},el('h2',{textContent:'Masuk room teman'}),el('p',{},k),btn('Masuk',gabung,'p')));
+}
+function lobi(){
+  const s=D.ST;
+  app.append(el('div',{className:'card'},el('h2',{textContent:'Kode room'}),el('div',{className:'score',textContent:D.code}),
+    el('p',{className:'mut',textContent:'Teman buka web ini, pilih Duel Room, lalu masukkan kode di atas.'}),
+    ...Object.entries(s.pl).map(([id,p])=>el('p',{textContent:'• '+p.n+(id===D.me?' (kamu)':'')+(p.off?' (keluar)':'')}))),skor('sc'));
+  if(!D.host)return app.append(el('p',{className:'mut',textContent:'Menunggu host memilih mode...'}));
+  const sel=el('select',{onchange:()=>{D.pk=+sel.value}},...packs.map((p,i)=>el('option',{value:i,textContent:p.nama,selected:i===D.pk})));
+  const t=el('input',{type:'text',placeholder:'Topik, mis. Perang Dunia 2',value:D.topik,oninput:()=>{D.topik=t.value}});
+  const ai=typeof AI_API!=='undefined'&&AI_API;
+  app.append(el('div',{className:'card'},el('h2',{textContent:'Mode LCC (adu cepat)'}),
+      el('p',{},sel),el('div',{className:'row'},btn('Mulai LCC dari paket soal',dariPaket,'p')),
+      ai&&el('div',{},el('p',{},t),btn('Mulai LCC dengan soal buatan AI',dariAI,'p'))),
+    el('div',{className:'card'},el('h2',{textContent:'Mode Catur'}),
+      el('p',{className:'mut',textContent:'Kamu main putih, teman pertama yang masuk main hitam.'}),btn('Mulai Catur',mulaiCatur,'p')));
+}
+function lcc(){
+  const s=D.ST,q=s.q,me=s.pl[D.me]||{};
+  if(D.pi!==s.i){D.pi=s.i;D.pick=null}
+  const clock=el('div',{className:'time'}),rev=q.rev!==null;
+  const end=D.host?q.end:D.qend;
+  if(!rev){const tick=()=>{clock.textContent=Math.ceil(Math.max(0,end-Date.now())/1000)+' dtk'};tick();D.clk=setInterval(tick,300)}
+  const done=me.d!=null||D.pick!==null;
+  app.append(el('div',{className:'card'},el('h2',{textContent:`Soal ${s.i+1} dari ${s.n}`}),clock,el('p',{className:'q',textContent:q.t}),
+    ...q.o.map((o,i)=>{
+      const b=btn(`${'ABCDE'[i]}. ${o}`,()=>{if(done||rev)return;D.pick=i;D.host?jawab('h',i):D.conn.send({t:'ans',c:i});set()},'opt'+(D.pick===i?' sel':''));
+      if(rev&&i===q.rev)b.style.background='#d8f3e4';else if(rev&&D.pick===i)b.style.background='#fde4e1';
+      b.disabled=done||rev;return b}),
+    el('p',{className:'mut',textContent:rev?(me.d==null?'Kamu tidak menjawab (0 poin).':me.d>0?'Benar! +'+me.d:'Salah, '+me.d):done?'Jawabanmu terkirim, menunggu yang lain...':'Cepat dan benar = poin lebih besar. Salah = -20.'})),
+    skor('gp'));
+}
+function catur(){
+  const s=D.ST,nm=id=>s.pl[id]?s.pl[id].n:'?';
+  if(s.over&&(D.me===s.w||D.me===s.b)){const win=(s.pl[D.me]||{}).gp>=150;hadiah(win?30:s.over==='Seri'?15:10,win)}
+  app.append(el('div',{className:'card'},el('h2',{textContent:`${nm(s.w)} (putih) vs ${nm(s.b)} (hitam)`}),
+    el('p',{className:s.over?'ok':'mut',textContent:s.over||(D.me===(s.turn==='w'?s.w:s.b)?'Giliranmu, ketuk bidak lalu kotak tujuan.':'Giliran '+nm(s.turn==='w'?s.w:s.b))}),papan()),
+    skor('gp'));
+  if(s.over&&D.host)app.append(btn('Kembali ke lobi',()=>{s.m='lobi';pub()},'p'));
+}
+function akhir(){
+  const L=Object.entries(D.ST.pl).sort((a,b)=>b[1].gp-a[1].gp),me=D.ST.pl[D.me]||{gp:0};
+  hadiah(10+Math.max(0,Math.round(me.gp/10)),L[0]&&L[0][0]===D.me);
+  app.append(el('div',{className:'card'},el('h2',{textContent:'Permainan selesai'})),skor('gp'),skor('sc'));
+  if(D.host)app.append(btn('Kembali ke lobi',()=>{D.ST.m='lobi';pub()},'p'));
+}
+function duel(){
+  clearInterval(D.clk);
+  app.append(el('h1',{textContent:'Duel Room'}));
+  if(!D.ST)masuk();else({lobi,lcc,catur,akhir}[D.ST.m]||lobi)();
+  if(D.msg)app.append(el('p',{className:D.ST?'no':'mut',textContent:D.msg}));
+  app.append(el('div',{className:'row'},btn(D.ST?'Keluar room':'Kembali',()=>{keluar();to('home')})));
+}
+window.VIEWS=Object.assign(window.VIEWS||{},{duel});
+})();
+</script>
 <script>
 const SHELL=document.documentElement.outerHTML;
 const API='https://script.google.com/macros/s/AKfycbymD_Ko3pcmIe6KYi62HRx3C2wsETVJf04v59GdDv7xCyCj7udCX_zAtv7zMEhCy8coAA/exec'; // tempel URL Apps Script di antara tanda kutip
@@ -269,7 +607,7 @@ function login(){
   pw.onkeydown=e=>{if(e.key==='Enter')masuk()};
   const lihat=el('input',{id:'lihat',type:'checkbox',onchange:()=>pw.type=lihat.checked?'text':'password'});
   const form=el('div',{},field('Password admin',pw),el('p',{},el('label',{},lihat,' Lihat password')),btn('Masuk sebagai admin',masuk),err);
-  app.append(el('h1',{textContent:'CBT by Gustu'}),el('p',{className:'mut',textContent:'Latihan ujian dengan timer dan nilai otomatis.'}),
+  app.append(el('h1',{textContent:'Raih Prestasi'}),el('p',{className:'mut',textContent:'Latihan ujian dengan timer dan nilai otomatis.'}),
     el('div',{className:'card'},btn('Masuk sebagai tamu',()=>{S={role:'tamu'};to('home');load()},'p')),
     el('div',{className:'card'},form));
 }
@@ -279,10 +617,10 @@ function start(p){
 }
 function home(){
   const list=S.role==='admin'?adminPacks():packs;
-  app.append(el('h1',{textContent:'Beranda'}),el('p',{className:'mut',textContent:'Pilih soal. Waktu langsung berjalan setelah tombol Kerjakan ditekan.'}),
+  app.append(el('h1',{textContent:'Beranda'}),XP.bar(),el('p',{className:'mut',textContent:'Pilih soal. Waktu langsung berjalan setelah tombol Kerjakan ditekan.'}),
     ...list.map(p=>el('div',{className:'card'},el('h2',{textContent:p.nama}),el('p',{className:'mut',textContent:`${parse(p.text).qs.length} soal, ${p.min} menit`}),btn('Kerjakan',()=>start(p),'p'))),
     el('p',{textContent:'Belum ada soal.',hidden:!!list.length||!!net}),el('p',{textContent:net}),
-    el('div',{className:'row'},S.role==='admin'&&btn('Panel admin',()=>to('admin')),btn('Keluar',()=>{S={};to('login')})));
+    el('div',{className:'row'},btn('📚 Ruang Belajar',()=>to('belajar'),'p'),btn('⚔️ Duel Room',()=>to('duel'),'p'),S.role==='admin'&&btn('Panel admin',()=>to('admin')),btn('Keluar',()=>{S={};to('login')})));
 }
 function download(list){
   const json=JSON.stringify(list).replace(/</g,'\\u003c');
@@ -352,7 +690,7 @@ function admin(){
       btn('Unduh web untuk teman',()=>download(list),'p')),
     el('div',{className:'row'},btn('Lihat beranda',()=>to('home')),btn('Keluar',()=>{S={};to('login')}))].filter(Boolean));
 }
-function finish(){S.view='result';confirming=false;go();scrollTo(0,0)}
+function finish(){const g=grade(S.qs,S.ans);XP.add(10+g.benar*2,'ujian selesai');if(g.nilai>=80)XP.confetti();S.view='result';confirming=false;go();scrollTo(0,0)}
 function exam(){
   const q=S.qs[S.i],n=S.qs.length;
   const clock=el('div',{className:'time'});
@@ -397,7 +735,7 @@ function result(){
       return el('div',{className:'card'},el('h2',{className:ok?'ok':'no',textContent:`Soal ${i+1}: ${ok?'Benar':disentuh(a)?'Salah':'Kosong'}`}),
         el('p',{className:'q',textContent:q.t}),...gambar(q,S.img),...detail,q.x&&el('p',{className:'mut',textContent:'Pembahasan: '+q.x}))}));
 }
-function render(){clearInterval(timer);app.replaceChildren();({login,home,admin,exam,result}[S.view]||login)()}
+function render(){clearInterval(timer);app.replaceChildren();({login,home,admin,exam,result,...(window.VIEWS||{})}[S.view]||login)()}
 render();load();
 </script>
 </body></html>
